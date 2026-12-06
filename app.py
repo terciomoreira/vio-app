@@ -655,7 +655,7 @@ def index():
     </body>
     </html>
     """
-    return html_landing_page    return render_template_string(html_landing_page)
+    return html_landing_page  
 
 
 @app.route("/stripe-webhook", methods=["POST"])
