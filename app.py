@@ -493,7 +493,7 @@ def index():
             </p>
             <div class="mt-10">
                 <a href="#precos" class="inline-block bg-blue-600 hover:bg-blue-500 text-white font-bold px-8 py-4 rounded-xl text-lg transition duration-200 shadow-xl shadow-blue-600/20 transform hover:-translate-y-0.5">
-                    Experimentar Grátis por 7 Dias
+                    Ver Planos e Preços
                 </a>
             </div>
         </section>
@@ -655,7 +655,7 @@ def index():
     </body>
     </html>
     """
-    return html_landing_page  
+    return html_landing_page
 
 
 @app.route("/stripe-webhook", methods=["POST"])
