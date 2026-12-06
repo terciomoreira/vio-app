@@ -575,34 +575,78 @@ def index():
         </section>
 
         <section id="precos" class="max-w-4xl mx-auto px-6 py-20 text-center">
-            <div class="max-w-md mx-auto bg-[#090f24] border border-blue-500/20 rounded-3xl p-8 shadow-2xl relative">
-                <span class="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-blue-600 text-xs uppercase font-extrabold px-3 py-1 rounded-full tracking-wider">Acesso Total</span>
-                <h3 class="text-xl font-bold text-gray-200 mt-2">Assinatura Mensal Vio</h3>
-                <div class="mt-6 flex justify-center items-baseline text-white">
-                 <span class="text-5xl font-black tracking-tight">5,90€</span>
-                 <span class="ml-2 text-lg text-gray-400 font-medium">/mês + IVA</span>
-              </div>
-                <ul class="mt-8 space-y-4 text-sm text-gray-300 text-left border-t border-gray-800/60 pt-6">
-                    <li class="flex items-center space-x-3">
-                        <span class="text-blue-400">✔</span> <span>Lançamentos por áudio e texto ilimitados</span>
-                    </li>
-                    <li class="flex items-center space-x-3">
-                        <span class="text-blue-400">✔</span> <span>Inteligência Artificial Ativa </span>
-                    </li>
-                    <li class="flex items-center space-x-3">
-                        <span class="text-blue-400">✔</span> <span>Comando "resumo" com análise imediata</span>
-                    </li>
-                    <li class="flex items-center space-x-3">
-                        <span class="text-blue-400">✔</span> <span>Download direto do Excel consolidado</span>
-                    </li>
-                </ul>
-                <div class="mt-8">
-                    <a href="https://buy.stripe.com/5kQ4gz2F2cA34S1dkm1Nu00" class="block w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold py-3.5 px-4 rounded-xl transition duration-200 text-center shadow-lg shadow-indigo-600/10">
-                        Ativar Conta com Stripe 💳
-                    </a>
-                </div>
-                <p class="text-xs text-gray-500 mt-4">Cancelamento fácil a qualquer momento. Processado via Stripe.</p>
+            <div class="mb-12">
+                <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent">
+                    Planos e Preços Vio
+                </h2>
+                <p class="text-gray-400 mt-2 text-sm md:text-base">Escolha a modalidade ideal para o seu ritmo. Cancelamento simples a qualquer momento.</p>
             </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch max-w-3xl mx-auto">
+                <!-- SEMESTRAL -->
+                <div class="bg-[#090f24] border border-gray-800 rounded-3xl p-8 shadow-xl flex flex-col justify-between">
+                    <div>
+                        <span class="inline-block bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-xs uppercase font-bold px-3 py-1 rounded-full tracking-wider">6 Meses</span>
+                        <h3 class="text-xl font-bold text-gray-200 mt-4">Assinatura Semestral Vio</h3>
+                        <div class="mt-6 flex justify-center items-baseline text-white">
+                            <span class="text-4xl font-black tracking-tight">36,00€</span>
+                            <span class="ml-2 text-sm text-gray-400 font-medium">/semestre + IVA</span>
+                        </div>
+                        <ul class="mt-8 space-y-4 text-sm text-gray-300 text-left border-t border-gray-800/60 pt-6">
+                            <li class="flex items-center space-x-3">
+                                <span class="text-blue-400">✔</span> <span>Lançamentos por áudio e texto ilimitados</span>
+                            </li>
+                            <li class="flex items-center space-x-3">
+                                <span class="text-blue-400">✔</span> <span>Inteligência Artificial Ativa</span>
+                            </li>
+                            <li class="flex items-center space-x-3">
+                                <span class="text-blue-400">✔</span> <span>Comando "resumo" com análise imediata</span>
+                            </li>
+                            <li class="flex items-center space-x-3">
+                                <span class="text-blue-400">✔</span> <span>Download direto do Excel consolidado</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="mt-8">
+                        <a href="LINK_STRIPE_SEMESTRAL" class="block w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 px-4 rounded-xl transition duration-200 text-center shadow-lg shadow-indigo-600/10">
+                            Assinar Semestral 💳
+                        </a>
+                    </div>
+                </div>
+
+                <!-- ANUAL PROMOCIONAL -->
+                <div class="bg-[#090f24] border border-blue-500/40 rounded-3xl p-8 shadow-2xl relative flex flex-col justify-between ring-1 ring-blue-500/20">
+                    <span class="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-blue-600 text-xs uppercase font-extrabold px-3 py-1 rounded-full tracking-wider whitespace-nowrap">Valor Anual Promocional</span>
+                    <div>
+                        <h3 class="text-xl font-bold text-white mt-2">Assinatura Anual Vio</h3>
+                        <div class="mt-6 flex justify-center items-baseline text-white">
+                            <span class="text-4xl font-black tracking-tight">65,00€</span>
+                            <span class="ml-2 text-sm text-blue-300 font-medium">/ano · IVA já incluso</span>
+                        </div>
+                        <ul class="mt-8 space-y-4 text-sm text-gray-300 text-left border-t border-gray-800/60 pt-6">
+                            <li class="flex items-center space-x-3">
+                                <span class="text-blue-400">✔</span> <span>Lançamentos por áudio e texto ilimitados</span>
+                            </li>
+                            <li class="flex items-center space-x-3">
+                                <span class="text-blue-400">✔</span> <span>Inteligência Artificial Ativa</span>
+                            </li>
+                            <li class="flex items-center space-x-3">
+                                <span class="text-blue-400">✔</span> <span>Comando "resumo" com análise imediata</span>
+                            </li>
+                            <li class="flex items-center space-x-3">
+                                <span class="text-blue-400">✔</span> <span>Download direto do Excel consolidado</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="mt-8">
+                        <a href="LINK_STRIPE_ANUAL" class="block w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold py-3.5 px-4 rounded-xl transition duration-200 text-center shadow-lg shadow-blue-600/20">
+                            Ativar Plano Anual 💳
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-xs text-gray-500 mt-8">Cancelamento fácil a qualquer momento. Processado via Stripe.</p>
         </section>
 
         <footer class="py-8 text-center text-xs text-gray-600 border-t border-gray-900 max-w-6xl mx-auto px-6">
@@ -611,7 +655,7 @@ def index():
     </body>
     </html>
     """
-    return render_template_string(html_landing_page)
+    return html_landing_page    return render_template_string(html_landing_page)
 
 
 @app.route("/stripe-webhook", methods=["POST"])
