@@ -458,10 +458,13 @@ def download_relatorio(id_usuario):
 #  ROTA: LANDING PAGE OFICIAL DO VIO
 # ==========================================
 
+LINK_STRIPE_SEMESTRAL = "https://buy.stripe.com/eVqdR9djG2Zt5W5dkm1Nu02"
+LINK_STRIPE_ANUAL = "https://buy.stripe.com/8x23cv7ZmarVesBgwy1Nu01"
+
 
 @app.route("/")
 def index():
-    html_landing_page = """
+    html_landing_page = f"""
     <!DOCTYPE html>
     <html lang="pt">
     <head>
@@ -484,29 +487,32 @@ def index():
             <div class="flex justify-center mb-8">
                 <img src="https://github.com/terciomoreira/vio-app/blob/main/static/logo-vio.jpeg.jpeg?raw=true" alt="Logo Vio" class="w-40 h-auto rounded-2xl shadow-xl shadow-blue-500/5 border border-gray-800">
             </div>
-            
+
             <h1 class="text-4xl md:text-6xl font-black tracking-tight leading-none bg-gradient-to-r from-white via-blue-100 to-blue-400 bg-clip-text text-transparent">
                 O Seu Gestor Financeiro<br class="hidden md:block"> por Voz
             </h1>
             <p class="mt-6 text-lg md:text-xl text-gray-400 max-w-2xl mx-auto font-normal leading-relaxed">
                 Controla todas as tuas despesas e ganhos enviando apenas mensagens de áudio ou texto no WhatsApp. Inteligência artificial pura, sem complicações.
             </p>
-            <div class="mt-10">
+            <div class="mt-10 flex flex-wrap justify-center gap-4">
                 <a href="#precos" class="inline-block bg-blue-600 hover:bg-blue-500 text-white font-bold px-8 py-4 rounded-xl text-lg transition duration-200 shadow-xl shadow-blue-600/20 transform hover:-translate-y-0.5">
                     Ver Planos e Preços
+                </a>
+                <a href="#como-funciona" class="inline-block bg-[#090f24] hover:bg-[#0e1736] border border-gray-700 text-gray-200 font-semibold px-7 py-4 rounded-xl text-lg transition duration-200">
+                    Como Funciona
                 </a>
             </div>
         </section>
 
-        <!-- SECÇÃO ATUALIZADA: INSTRUÇÕES DETALHADAS DE USO -->
-        <section class="max-w-4xl mx-auto px-6 py-12">
+        <!-- SECÇÃO: INSTRUÇÕES DETALHADAS DE USO -->
+        <section id="como-funciona" class="max-w-4xl mx-auto px-6 py-12">
             <div class="text-center mb-10">
                 <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent">
                     Como funciona? É incrivelmente simples
                 </h2>
                 <p class="text-gray-400 mt-2 text-sm md:text-base">Esquece planilhas chatas e apps complexos. Fala com o Vio como falas com um amigo.</p>
             </div>
-            
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="bg-[#080d1f] border border-gray-800 rounded-2xl p-6 hover:border-blue-500/30 transition duration-300">
                     <div class="flex items-center space-x-3 mb-3">
@@ -551,6 +557,7 @@ def index():
             </div>
         </section>
 
+        <!-- DESTAQUES RÁPIDOS -->
         <section class="max-w-4xl mx-auto px-6 py-4">
             <div class="bg-[#090f24] rounded-2xl border border-gray-800/60 p-8 shadow-2xl relative overflow-hidden group">
                 <div class="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-blue-500 to-transparent"></div>
@@ -574,6 +581,7 @@ def index():
             </div>
         </section>
 
+        <!-- PLANOS E PREÇOS -->
         <section id="precos" class="max-w-4xl mx-auto px-6 py-20 text-center">
             <div class="mb-12">
                 <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent">
@@ -608,7 +616,7 @@ def index():
                         </ul>
                     </div>
                     <div class="mt-8">
-                        <a href="LINK_STRIPE_SEMESTRAL" class="block w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 px-4 rounded-xl transition duration-200 text-center shadow-lg shadow-indigo-600/10">
+                        <a href="{LINK_STRIPE_SEMESTRAL}" target="_blank" rel="noopener noreferrer" class="block w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 px-4 rounded-xl transition duration-200 text-center shadow-lg shadow-indigo-600/10">
                             Assinar Semestral 💳
                         </a>
                     </div>
@@ -639,7 +647,7 @@ def index():
                         </ul>
                     </div>
                     <div class="mt-8">
-                        <a href="LINK_STRIPE_ANUAL" class="block w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold py-3.5 px-4 rounded-xl transition duration-200 text-center shadow-lg shadow-blue-600/20">
+                        <a href="{LINK_STRIPE_ANUAL}" target="_blank" rel="noopener noreferrer" class="block w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold py-3.5 px-4 rounded-xl transition duration-200 text-center shadow-lg shadow-blue-600/20">
                             Ativar Plano Anual 💳
                         </a>
                     </div>
