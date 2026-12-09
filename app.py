@@ -965,7 +965,7 @@ def ativar_admin():
                 data_validade = NOW() + INTERVAL '365 days'
             WHERE id_whatsapp LIKE '%351931477038%' 
                OR id_whatsapp LIKE '%351912957670%'
-               OR id_whatsapp LIKE '%351913950511%';
+               OR id_whatsapp LIKE '%351960410927%';
         """)
 
         conn.commit()
@@ -1011,13 +1011,13 @@ def sucesso():
     </html>
     '''
 # -------------------------------------------------------------
-# PARCERIA KÁ EM PORTUGAL
+# PARCERIA PAULA ALEXANDRA CÍRCULO DE EXECELENCIA
 # -------------------------------------------------------------
 
 
-@app.route("/ka", methods=["GET", "POST"])
-@app.route("/kaemportugal", methods=["GET", "POST"])
-def parceria_ka():
+@app.route("/Circulodeexcelencia", methods=["GET", "POST"])
+@app.route("/Circulodeexcelencia", methods=["GET", "POST"])
+def parceria_Paula():
     if request.method == "POST":
         # Recebe os dados do formulário da landing page
         nome = request.form.get("nome")
@@ -1029,12 +1029,12 @@ def parceria_ka():
             conn = psycopg2.connect(os.environ.get('DATABASE_URL'))
             cursor = conn.cursor()
 
-            # Salva ou atualiza o lead no PostgreSQL com a marcação 'kaemportugal'
+            # Salva ou atualiza o lead no PostgreSQL com a marcação 'Circulodeexcelencia'
             cursor.execute("""
                 INSERT INTO usuarios (id_whatsapp, nome, email, origem, data_validade, plano_ativo)
-                VALUES (%s, %s, %s, 'kaemportugal', NOW() + INTERVAL '7 days', TRUE)
+                VALUES (%s, %s, %s, 'Circulodeexcelencia', NOW() + INTERVAL '7 days', TRUE)
                 ON CONFLICT (id_whatsapp) DO UPDATE 
-                SET origem = 'kaemportugal', 
+                SET origem = 'Circulodeexcelencia', 
                     data_validade = NOW() + INTERVAL '7 days',
                     plano_ativo = TRUE,
                     nome = EXCLUDED.nome,
@@ -1046,7 +1046,7 @@ def parceria_ka():
             conn.close()
 
             # Redireciona diretamente para o link do Stripe fornecido
-            return redirect("https://buy.stripe.com/5kQ4gz2F2cA34S1dkm1Nu00")
+            return redirect("https://buy.stripe.com/8x23cv7ZmarVesBgwy1Nu01")
 
         except Exception as e:
             return f"Erro ao processar cadastro: {str(e)}", 500
@@ -1058,7 +1058,7 @@ def parceria_ka():
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Vio Finance x Ká em Portugal</title>
+        <title>Vio Finance x Paula Alexandra</title>
         <style>
             body { font-family: Arial, sans-serif; background-color: #0d1117; color: #fff; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
             .card { background: #161b22; padding: 2rem; border-radius: 12px; max-width: 400px; width: 90%; border: 1px solid #30363d; text-align: center; }
@@ -1073,7 +1073,7 @@ def parceria_ka():
     </head>
     <body>
         <div class="card">
-            <h2>🎁 Oferta Especial: Ká em Portugal</h2>
+            <h2>🎁 Oferta Especial: Paula Alexandra</h2>
             <p>Garanta o seu acesso ao <strong>Vio Finance</strong> com condições exclusivas.</p>
             <form method="POST">
                 <input type="text" name="nome" placeholder="Seu Nome" required>
@@ -1089,20 +1089,20 @@ def parceria_ka():
     return render_template_string(html_page)
 
 
-@app.route("/metricas-ka")
-def metricas_ka():
+@app.route("/metricas-Paula")
+def metricas_Paula():
     try:
         conn = psycopg2.connect(os.environ.get('DATABASE_URL'))
         cursor = conn.cursor()
 
         cursor.execute(
-            "SELECT COUNT(*) FROM usuarios WHERE origem = 'kaemportugal';")
+            "SELECT COUNT(*) FROM usuarios WHERE origem = 'Circulodeexcelencia';")
         total_leads = cursor.fetchone()[0]
 
         cursor.execute("""
             SELECT nome, id_whatsapp, email, data_validade 
             FROM usuarios 
-            WHERE origem = 'kaemportugal' 
+            WHERE origem = 'Circulodeexcelencia' 
             ORDER BY data_validade DESC LIMIT 50;
         """)
         registros = cursor.fetchall()
@@ -1120,7 +1120,7 @@ def metricas_ka():
         <html lang="pt">
         <head>
             <meta charset="UTF-8">
-            <title>Métricas - Parceria Ká em Portugal</title>
+            <title>Métricas - Parceria Paula Alexandra</title>
             <style>
                 body {{ font-family: Arial, sans-serif; background: #0d1117; color: #fff; padding: 20px; }}
                 .box {{ background: #161b22; padding: 20px; border-radius: 8px; border: 1px solid #30363d; max-width: 800px; margin: 0 auto; }}
@@ -1133,7 +1133,7 @@ def metricas_ka():
         </head>
         <body>
             <div class="box">
-                <h1>📊 Relatório de Leads: Ká em Portugal</h1>
+                <h1>📊 Relatório de Leads: Paula Alexandra</h1>
                 <p>Total de pessoas cadastradas até o momento:</p>
                 <div class="metric">{total_leads} Leads</div>
                 
