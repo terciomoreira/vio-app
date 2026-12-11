@@ -433,6 +433,33 @@ def processar_midia_url(url_midia, mime_type):
             print(
                 f"📸/📄 Resposta JSON Estruturada do Gemini para Mídia ({ext}): {texto_json}")
             return json.loads(texto_json)
+        dados = json.loads(texto_json)
+
+        if isinstance(dados, dict):
+                itens_doc = dados.get("itens") or []
+                texto_itens = " ".join(
+                    str(item.get("original") or item.get("traduzido") or item)
+                    if isinstance(item, dict)
+                    else str(item)
+                    for item in itens_doc
+                )
+                texto_doc = f"{dados.get('local') or ''} {dados.get('categoria') or ''} {texto_itens}".lower()
+                termos_salario = (
+                    "recibo de vencimento",
+                    "recibo de salário",
+                    "recibo de salario",
+                    "vencimento base",
+                    "subsídio de alimentação",
+                    "subsidio de alimentacao",
+                    "duodécimos",
+                    "duodecimos",
+                    "salário",
+                    "salario",
+                )
+                if dados.get("tipo") != "entrada" and any(t in texto_doc for t in termos_salario):
+                    dados["tipo"] = "entrada"
+
+        return dados    
 
     except Exception as e:
         print(f"❌ Erro ao processar mídia: {e}")
