@@ -102,10 +102,75 @@ def verificar_assinatura_ativa(id_whatsapp):
         if conn:
             conn.close()
 
+def normalizar_numero_whatsapp(numero):
+    if not numero:
+        return ""
+    limpo = str(numero).replace("whatsapp:", "").strip()
+    apenas_digitos = re.sub(r"\D", "", limpo)
+    return f"+{apenas_digitos}" if apenas_digitos else ""
+
+
+# APENAS estes números têm acesso gratuito sem assinatura ativa no banco
+NUMEROS_GRATIS_AUTORIZADOS = {
+    normalizar_numero_whatsapp("+351931477038"),
+    normalizar_numero_whatsapp("+351912957670"),
+    normalizar_numero_whatsapp("+351960410927"),  # Paula Alexandra (se mantiver no plano gratuito)
+}
+
+
+def tem_acesso_autorizado(id_whatsapp):
+    num_norm = normalizar_numero_whatsapp(id_whatsapp)
+    if not num_norm:
+        return False
+
+    # 1. Permite apenas números explicitamente liberados no plano gratuito
+    if num_norm in NUMEROS_GRATIS_AUTORIZADOS:
+        return True
+
+    # 2. Caso contrário, exige assinatura ativa e válida no banco
+    sem_mais = num_norm.lstrip("+")
+    com_prefixo = f"whatsapp:{num_norm}"
+
+    conn = obter_conexao_banco()
+    if not conn:
+        return False
+
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT plano_ativo, data_validade
+                FROM usuarios
+                WHERE id_whatsapp IN (%s, %s, %s)
+                ORDER BY data_validade DESC NULLS LAST
+                LIMIT 1;
+                """,
+                (num_norm, sem_mais, com_prefixo),
+            )
+            resultado = cursor.fetchone()
+
+        if not resultado:
+            return False
+
+        ativo, validade = resultado
+        if not ativo:
+            return False
+
+        if validade is not None:
+            agora = datetime.now(validade.tzinfo) if getattr(validade, "tzinfo", None) else datetime.now()
+            if agora > validade:
+                return False
+
+        return True
+    except Exception as e:
+        print(f"⚠️ Erro ao validar acesso do utilizador {num_norm}: {e}")
+        return False
+    finally:
+        conn.close()            
 
 def salvar_transacao_banco(id_whatsapp, tipo, valor, local, category, texto_puro, lista_itens=None):
     id_limpo = str(id_whatsapp).replace("whatsapp:", "").strip()
-    verificar_e_registrar_usuario(id_limpo)
+    #verificar_e_registrar_usuario(id_limpo)
 
     try:
         if isinstance(valor, str):
@@ -722,6 +787,15 @@ def twilio_webhook():
         id_usuario = remetente.replace("whatsapp:", "").strip()
         if not id_usuario:
             id_usuario = "desconhecido"
+
+        if not tem_acesso_autorizado(id_usuario):
+            print(f"⛔ Acesso bloqueado para o número não autorizado/sem assinatura: {id_usuario}")
+            twiml_resp = MessagingResponse()
+            twiml_resp.message(
+                "🔒 *Vio:* Este número não está autorizado no plano gratuito nem possui uma assinatura ativa. "
+                "Para ativar o seu acesso, fale com o administrador ou ative um plano em https://vio.creariscoretech.com/"
+            )
+            return str(twiml_resp), 200, {'Content-Type': 'text/xml; charset=utf-8'}            
 
         # Inicialização inteligente de variáveis
         resultado_midia = None
