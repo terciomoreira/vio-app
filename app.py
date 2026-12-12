@@ -15,6 +15,27 @@ import os
 
 app = Flask(__name__, static_folder='static', static_url_path='/static')
 
+# Código base do Meta Pixel — VIO (vio.creariscoretech.com), ID 762413377585814
+META_PIXEL_CODE = """
+        <!-- Meta Pixel Code -->
+        <script>
+        !function(f,b,e,v,n,t,s)
+        {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+        n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+        if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+        n.queue=[];t=b.createElement(e);t.async=!0;
+        t.src=v;s=b.getElementsByTagName(e)[0];
+        s.parentNode.insertBefore(t,s)}(window, document,'script',
+        'https://connect.facebook.net/en_US/fbevents.js');
+        fbq('init', '762413377585814');
+        fbq('track', 'PageView');
+        </script>
+        <noscript><img height="1" width="1" style="display:none"
+        src="https://www.facebook.com/tr?id=762413377585814&ev=PageView&noscript=1"
+        /></noscript>
+        <!-- End Meta Pixel Code -->
+"""
+
 # Configurações Globais via Variáveis de Ambiente na Render
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID")
@@ -564,6 +585,7 @@ def index():
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Vio - O Seu Gestor Financeiro por Voz</title>
         <script src="https://cdn.tailwindcss.com"></script>
+        {META_PIXEL_CODE}
     </head>
     <body class="bg-[#040814] text-white font-sans antialiased selection:bg-blue-500 selection:text-white">
         <header class="max-w-6xl mx-auto px-6 py-6 flex justify-between items-center border-b border-gray-900">
@@ -1092,6 +1114,7 @@ def sucesso():
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Bem-vindo ao Vio Finance!</title>
         <script src="https://cdn.tailwindcss.com"></script>
+        {META_PIXEL_CODE}
     </head>
     <body class="bg-slate-950 text-white min-h-screen flex items-center justify-center p-4 font-sans">
         <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center shadow-2xl">
@@ -1171,6 +1194,23 @@ def parceria_Paula():
             .site-link { display: block; margin-top: 20px; color: #58a6ff; text-decoration: none; font-size: 0.85rem; }
             .site-link:hover { text-decoration: underline; }
         </style>
+        <!-- Meta Pixel Code -->
+        <script>
+        !function(f,b,e,v,n,t,s)
+        {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+        n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+        if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+        n.queue=[];t=b.createElement(e);t.async=!0;
+        t.src=v;s=b.getElementsByTagName(e)[0];
+        s.parentNode.insertBefore(t,s)}(window, document,'script',
+        'https://connect.facebook.net/en_US/fbevents.js');
+        fbq('init', '762413377585814');
+        fbq('track', 'PageView');
+        </script>
+        <noscript><img height="1" width="1" style="display:none"
+        src="https://www.facebook.com/tr?id=762413377585814&ev=PageView&noscript=1"
+        /></noscript>
+        <!-- End Meta Pixel Code -->
     </head>
     <body>
         <div class="card">
