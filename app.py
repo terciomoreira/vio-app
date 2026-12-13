@@ -795,20 +795,28 @@ def stripe_webhook():
 
         print(f"💳 Webhook Stripe Recebido: {tipo_evento}")
 
-        if tipo_evento == "checkout.session.completed":
-            sessao = dados_evento.get("data", {}).get("object", {})
-            metadata = sessao.get("metadata") or {}
-            customer_details = sessao.get("customer_details") or {}
+        if tipo_evento in ("checkout.session.completed", "invoice.paid"):
+            obj = dados_evento.get("data", {}).get("object", {})
+            metadata = obj.get("metadata") or {}
+            customer_details = obj.get("customer_details") or {}
 
             telefone_bruto = (
                 metadata.get("id_whatsapp")
                 or customer_details.get("phone")
+                or obj.get("customer_phone")
                 or ""
             )
-            email_cliente = (customer_details.get(
-                "email") or "").strip().lower()
-            nome_cliente = (customer_details.get("name") or "").strip()
-            valor_total = sessao.get("amount_total") or 0
+            email_cliente = (
+                customer_details.get("email")
+                or obj.get("customer_email")
+                or ""
+            ).strip().lower()
+            nome_cliente = (
+                customer_details.get("name")
+                or obj.get("customer_name")
+                or ""
+            ).strip()
+            valor_total = obj.get("amount_total") or obj.get("amount_paid") or 0
 
             if valor_total >= 6000:
                 dias_validade = 365
@@ -838,7 +846,7 @@ def stripe_webhook():
                                 cursor.execute("""
                                     UPDATE usuarios
                                     SET plano_ativo = TRUE,
-                                        data_validade = CURRENT_TIMESTAMP + (%s || ' days')::INTERVAL,
+                                        data_validade = GREATEST(COALESCE(data_validade, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP) + (%s || ' days')::INTERVAL,
                                         email = COALESCE(NULLIF(%s, ''), email),
                                         nome = COALESCE(NULLIF(%s, ''), nome)
                                     WHERE id_whatsapp IN (%s, %s, %s);
@@ -850,28 +858,28 @@ def stripe_webhook():
                                         VALUES (%s, %s, %s, 'stripe', TRUE, CURRENT_TIMESTAMP + (%s || ' days')::INTERVAL)
                                         ON CONFLICT (id_whatsapp) DO UPDATE
                                         SET plano_ativo = TRUE,
-                                            data_validade = CURRENT_TIMESTAMP + (%s || ' days')::INTERVAL,
+                                            data_validade = GREATEST(COALESCE(usuarios.data_validade, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP) + (%s || ' days')::INTERVAL,
                                             email = COALESCE(NULLIF(EXCLUDED.email, ''), usuarios.email),
                                             nome = COALESCE(NULLIF(EXCLUDED.nome, ''), usuarios.nome);
                                     """, (num_norm, nome_cliente, email_cliente, str(dias_validade), str(dias_validade)))
 
                                 print(
-                                    f"🚀 Cliente {num_norm} ({email_cliente}) ativado via Stripe por {dias_validade} dias!")
+                                    f"🚀 Cliente {num_norm} ({email_cliente}) ativado/renovado via Stripe por {dias_validade} dias!"
+                                )
                             elif email_cliente:
                                 cursor.execute("""
                                     UPDATE usuarios
                                     SET plano_ativo = TRUE,
-                                        data_validade = CURRENT_TIMESTAMP + (%s || ' days')::INTERVAL
+                                        data_validade = GREATEST(COALESCE(data_validade, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP) + (%s || ' days')::INTERVAL
                                     WHERE LOWER(email) = %s;
                                 """, (str(dias_validade), email_cliente))
                                 print(
-                                    f"⚠️ Checkout sem telefone, atualizado por e-mail {email_cliente} (linhas: {cursor.rowcount})")
+                                    f"⚠️ Evento sem telefone, atualizado por e-mail {email_cliente} (linhas: {cursor.rowcount})"
+                                )
                             else:
-                                print(
-                                    "⚠️ Checkout concluído sem telefone nem e-mail no payload.")
+                                print("⚠️ Evento Stripe sem telefone nem e-mail no payload.")
                 except Exception as err:
-                    print(
-                        f"❌ Erro ao atualizar/inserir plano no banco via webhook: {err}")
+                    print(f"❌ Erro ao atualizar/inserir plano no banco via webhook: {err}")
                 finally:
                     conn.close()
 
@@ -879,7 +887,7 @@ def stripe_webhook():
     except Exception as e:
         print(f"❌ Falha crítica no processamento do webhook: {e}")
         return "Erro Interno", 400
-
+    
 # =========================================================
 # WEBHOOK DO TWILIO (MECANISMO CENTRAL VIO)
 # =========================================================
