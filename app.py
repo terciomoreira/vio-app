@@ -1403,6 +1403,54 @@ def criar_colunas_db():
     except Exception as e:
         return f"<h1>Erro ao criar colunas:</h1><p>{str(e)}</p>", 500
 
+@app.route("/status-cliente/<numero>")
+def status_cliente(numero):
+    num_norm = normalizar_numero_whatsapp(numero)
+    if not num_norm:
+        return "<h2>Número inválido</h2>", 400
+
+    conn = obter_conexao_banco()
+    if not conn:
+        return "<h2>Banco offline</h2>", 500
+
+    try:
+        sem_mais = num_norm.lstrip("+")
+        com_prefixo = f"whatsapp:{num_norm}"
+        em_lista_gratis = num_norm in NUMEROS_GRATIS_AUTORIZADOS
+
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT id_whatsapp, plano_ativo, data_validade, origem, email, nome
+                FROM usuarios
+                WHERE id_whatsapp IN (%s, %s, %s)
+                ORDER BY data_validade DESC NULLS LAST;
+            """, (num_norm, sem_mais, com_prefixo))
+            rows = cursor.fetchall()
+
+        if not rows:
+            return (
+                f"<h2>Status do número {num_norm}</h2>"
+                f"<p><b>Lista gratuita:</b> {'Sim' if em_lista_gratis else 'Não'}</p>"
+                f"<p><b>Registo no banco:</b> Nenhum encontrado</p>"
+            ), 200
+
+        itens_html = []
+        for id_w, ativo, validade, origem, email, nome in rows:
+            itens_html.append(
+                f"<li><b>ID:</b> {id_w} | <b>Ativo:</b> {ativo} | "
+                f"<b>Validade:</b> {validade} | <b>Origem:</b> {origem or '-'} | "
+                f"<b>Nome:</b> {nome or '-'} | <b>Email:</b> {email or '-'}</li>"
+            )
+
+        return (
+            f"<h2>Status do número {num_norm}</h2>"
+            f"<p><b>Lista gratuita:</b> {'Sim' if em_lista_gratis else 'Não'}</p>"
+            f"<ul>{''.join(itens_html)}</ul>"
+        ), 200
+    except Exception as e:
+        return f"<h2>Erro ao consultar status</h2><p>{e}</p>", 500
+    finally:
+        conn.close()
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
