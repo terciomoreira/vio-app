@@ -123,6 +123,7 @@ def verificar_assinatura_ativa(id_whatsapp):
         if conn:
             conn.close()
 
+
 def normalizar_numero_whatsapp(numero):
     if not numero:
         return ""
@@ -135,7 +136,8 @@ def normalizar_numero_whatsapp(numero):
 NUMEROS_GRATIS_AUTORIZADOS = {
     normalizar_numero_whatsapp("+351931477038"),
     normalizar_numero_whatsapp("+351912957670"),
-    normalizar_numero_whatsapp("+351960410927"),  # Paula Alexandra (se mantiver no plano gratuito)
+    # Paula Alexandra (se mantiver no plano gratuito)
+    normalizar_numero_whatsapp("+351960410927"),
 }
 
 
@@ -178,7 +180,8 @@ def tem_acesso_autorizado(id_whatsapp):
             return False
 
         if validade is not None:
-            agora = datetime.now(validade.tzinfo) if getattr(validade, "tzinfo", None) else datetime.now()
+            agora = datetime.now(validade.tzinfo) if getattr(
+                validade, "tzinfo", None) else datetime.now()
             if agora > validade:
                 return False
 
@@ -187,11 +190,12 @@ def tem_acesso_autorizado(id_whatsapp):
         print(f"⚠️ Erro ao validar acesso do utilizador {num_norm}: {e}")
         return False
     finally:
-        conn.close()            
+        conn.close()
+
 
 def salvar_transacao_banco(id_whatsapp, tipo, valor, local, category, texto_puro, lista_itens=None):
     id_limpo = str(id_whatsapp).replace("whatsapp:", "").strip()
-    #verificar_e_registrar_usuario(id_limpo)
+    # verificar_e_registrar_usuario(id_limpo)
 
     try:
         if isinstance(valor, str):
@@ -457,30 +461,31 @@ def processar_midia_url(url_midia, mime_type):
         dados = json.loads(texto_json)
 
         if isinstance(dados, dict):
-                itens_doc = dados.get("itens") or []
-                texto_itens = " ".join(
-                    str(item.get("original") or item.get("traduzido") or item)
-                    if isinstance(item, dict)
-                    else str(item)
-                    for item in itens_doc
-                )
-                texto_doc = f"{dados.get('local') or ''} {dados.get('categoria') or ''} {texto_itens}".lower()
-                termos_salario = (
-                    "recibo de vencimento",
-                    "recibo de salário",
-                    "recibo de salario",
-                    "vencimento base",
-                    "subsídio de alimentação",
-                    "subsidio de alimentacao",
-                    "duodécimos",
-                    "duodecimos",
-                    "salário",
-                    "salario",
-                )
-                if dados.get("tipo") != "entrada" and any(t in texto_doc for t in termos_salario):
-                    dados["tipo"] = "entrada"
+            itens_doc = dados.get("itens") or []
+            texto_itens = " ".join(
+                str(item.get("original") or item.get("traduzido") or item)
+                if isinstance(item, dict)
+                else str(item)
+                for item in itens_doc
+            )
+            texto_doc = f"{dados.get('local') or ''} {dados.get('categoria') or ''} {texto_itens}".lower(
+            )
+            termos_salario = (
+                "recibo de vencimento",
+                "recibo de salário",
+                "recibo de salario",
+                "vencimento base",
+                "subsídio de alimentação",
+                "subsidio de alimentacao",
+                "duodécimos",
+                "duodecimos",
+                "salário",
+                "salario",
+            )
+            if dados.get("tipo") != "entrada" and any(t in texto_doc for t in termos_salario):
+                dados["tipo"] = "entrada"
 
-        return dados    
+        return dados
 
     except Exception as e:
         print(f"❌ Erro ao processar mídia: {e}")
@@ -570,6 +575,7 @@ def download_relatorio(id_usuario):
 # ==========================================
 #  ROTA: LANDING PAGE OFICIAL DO VIO
 # ==========================================
+
 
 LINK_STRIPE_SEMESTRAL = "https://buy.stripe.com/eVqdR9djG2Zt5W5dkm1Nu02"
 LINK_STRIPE_ANUAL = "https://buy.stripe.com/8x23cv7ZmarVesBgwy1Nu01"
@@ -791,28 +797,83 @@ def stripe_webhook():
 
         if tipo_evento == "checkout.session.completed":
             sessao = dados_evento.get("data", {}).get("object", {})
-            id_whatsapp = sessao.get("metadata", {}).get("id_whatsapp")
+            metadata = sessao.get("metadata") or {}
+            customer_details = sessao.get("customer_details") or {}
 
-            if id_whatsapp:
-                id_limpo = str(id_whatsapp).replace(
-                    "whatsapp:", "").replace("+", "").strip()
-                conn = obter_conexao_banco()
-                if conn:
-                    try:
-                        with conn:
-                            with conn.cursor() as cursor:
+            telefone_bruto = (
+                metadata.get("id_whatsapp")
+                or customer_details.get("phone")
+                or ""
+            )
+            email_cliente = (customer_details.get(
+                "email") or "").strip().lower()
+            nome_cliente = (customer_details.get("name") or "").strip()
+            valor_total = sessao.get("amount_total") or 0
+
+            if valor_total >= 6000:
+                dias_validade = 365
+            elif valor_total >= 3000:
+                dias_validade = 180
+            else:
+                dias_validade = 35
+
+            num_norm = normalizar_numero_whatsapp(telefone_bruto)
+            conn = obter_conexao_banco()
+
+            if conn:
+                try:
+                    with conn:
+                        with conn.cursor() as cursor:
+                            cursor.execute("""
+                                ALTER TABLE usuarios
+                                ADD COLUMN IF NOT EXISTS origem VARCHAR(50) DEFAULT 'organico',
+                                ADD COLUMN IF NOT EXISTS email VARCHAR(255),
+                                ADD COLUMN IF NOT EXISTS nome VARCHAR(255);
+                            """)
+
+                            if num_norm:
+                                sem_mais = num_norm.lstrip("+")
+                                com_prefixo = f"whatsapp:{num_norm}"
+
                                 cursor.execute("""
-                                    UPDATE usuarios 
-                                    SET plano_ativo = TRUE, data_validade = CURRENT_TIMESTAMP + INTERVAL '30 days'
-                                    WHERE id_whatsapp = %s;
-                                """, (id_limpo,))
-                        print(
-                            f"🚀 Usuário {id_limpo} ativado via Stripe com sucesso!")
-                    except Exception as err:
-                        print(
-                            f"❌ Erro ao atualizar plano no banco via webhook: {err}")
-                    finally:
-                        conn.close()
+                                    UPDATE usuarios
+                                    SET plano_ativo = TRUE,
+                                        data_validade = CURRENT_TIMESTAMP + (%s || ' days')::INTERVAL,
+                                        email = COALESCE(NULLIF(%s, ''), email),
+                                        nome = COALESCE(NULLIF(%s, ''), nome)
+                                    WHERE id_whatsapp IN (%s, %s, %s);
+                                """, (str(dias_validade), email_cliente, nome_cliente, num_norm, sem_mais, com_prefixo))
+
+                                if cursor.rowcount == 0:
+                                    cursor.execute("""
+                                        INSERT INTO usuarios (id_whatsapp, nome, email, origem, plano_ativo, data_validade)
+                                        VALUES (%s, %s, %s, 'stripe', TRUE, CURRENT_TIMESTAMP + (%s || ' days')::INTERVAL)
+                                        ON CONFLICT (id_whatsapp) DO UPDATE
+                                        SET plano_ativo = TRUE,
+                                            data_validade = CURRENT_TIMESTAMP + (%s || ' days')::INTERVAL,
+                                            email = COALESCE(NULLIF(EXCLUDED.email, ''), usuarios.email),
+                                            nome = COALESCE(NULLIF(EXCLUDED.nome, ''), usuarios.nome);
+                                    """, (num_norm, nome_cliente, email_cliente, str(dias_validade), str(dias_validade)))
+
+                                print(
+                                    f"🚀 Cliente {num_norm} ({email_cliente}) ativado via Stripe por {dias_validade} dias!")
+                            elif email_cliente:
+                                cursor.execute("""
+                                    UPDATE usuarios
+                                    SET plano_ativo = TRUE,
+                                        data_validade = CURRENT_TIMESTAMP + (%s || ' days')::INTERVAL
+                                    WHERE LOWER(email) = %s;
+                                """, (str(dias_validade), email_cliente))
+                                print(
+                                    f"⚠️ Checkout sem telefone, atualizado por e-mail {email_cliente} (linhas: {cursor.rowcount})")
+                            else:
+                                print(
+                                    "⚠️ Checkout concluído sem telefone nem e-mail no payload.")
+                except Exception as err:
+                    print(
+                        f"❌ Erro ao atualizar/inserir plano no banco via webhook: {err}")
+                finally:
+                    conn.close()
 
         return json.dumps({"success": True}), 200
     except Exception as e:
@@ -838,13 +899,14 @@ def twilio_webhook():
             id_usuario = "desconhecido"
 
         if not tem_acesso_autorizado(id_usuario):
-            print(f"⛔ Acesso bloqueado para o número não autorizado/sem assinatura: {id_usuario}")
+            print(
+                f"⛔ Acesso bloqueado para o número não autorizado/sem assinatura: {id_usuario}")
             twiml_resp = MessagingResponse()
             twiml_resp.message(
                 "🔒 *Vio:* Este número não está autorizado no plano gratuito nem possui uma assinatura ativa. "
                 "Para ativar o seu acesso, fale com o administrador ou ative um plano em https://vio.creariscoretech.com/"
             )
-            return str(twiml_resp), 200, {'Content-Type': 'text/xml; charset=utf-8'}            
+            return str(twiml_resp), 200, {'Content-Type': 'text/xml; charset=utf-8'}
 
         # Inicialização inteligente de variáveis
         resultado_midia = None
@@ -1097,6 +1159,38 @@ def ativar_admin():
         return "<h1>✅ Contas VIP ativadas com sucesso por 1 ano!</h1><p>Já podem usar o WhatsApp normalmente.</p>"
     except Exception as e:
         return f"<h1>Erro ao ativar:</h1><p>{str(e)}</p>"
+
+@app.route("/ativar-cliente/<numero>/<int:dias>")
+def ativar_cliente_manual(numero, dias):
+    num_norm = normalizar_numero_whatsapp(numero)
+    if not num_norm:
+        return "Número inválido", 400
+    conn = obter_conexao_banco()
+    if not conn:
+        return "Banco offline", 500
+    try:
+        sem_mais = num_norm.lstrip("+")
+        com_prefixo = f"whatsapp:{num_norm}"
+        with conn:
+            with conn.cursor() as cursor:
+                cursor.execute("""
+                    UPDATE usuarios
+                    SET plano_ativo = TRUE,
+                        data_validade = CURRENT_TIMESTAMP + (%s || ' days')::INTERVAL,
+                        origem = COALESCE(origem, 'stripe_manual')
+                    WHERE id_whatsapp IN (%s, %s, %s);
+                """, (str(dias), num_norm, sem_mais, com_prefixo))
+                if cursor.rowcount == 0:
+                    cursor.execute("""
+                        INSERT INTO usuarios (id_whatsapp, origem, plano_ativo, data_validade)
+                        VALUES (%s, 'stripe_manual', TRUE, CURRENT_TIMESTAMP + (%s || ' days')::INTERVAL);
+                    """, (num_norm, str(dias)))
+        return f"<h1>✅ Cliente {num_norm} ativado por {dias} dias!</h1>", 200
+    except Exception as e:
+        return f"<h1>Erro:</h1><p>{e}</p>", 500
+    finally:
+        conn.close()
+
 
 # ==========================================
 #  ROTA DE SUCESSO STRIPE (PÓS-PAGAMENTO)
