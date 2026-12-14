@@ -816,7 +816,8 @@ def stripe_webhook():
                 or obj.get("customer_name")
                 or ""
             ).strip()
-            valor_total = obj.get("amount_total") or obj.get("amount_paid") or 0
+            valor_total = obj.get("amount_total") or obj.get(
+                "amount_paid") or 0
 
             if valor_total >= 6000:
                 dias_validade = 365
@@ -877,9 +878,11 @@ def stripe_webhook():
                                     f"⚠️ Evento sem telefone, atualizado por e-mail {email_cliente} (linhas: {cursor.rowcount})"
                                 )
                             else:
-                                print("⚠️ Evento Stripe sem telefone nem e-mail no payload.")
+                                print(
+                                    "⚠️ Evento Stripe sem telefone nem e-mail no payload.")
                 except Exception as err:
-                    print(f"❌ Erro ao atualizar/inserir plano no banco via webhook: {err}")
+                    print(
+                        f"❌ Erro ao atualizar/inserir plano no banco via webhook: {err}")
                 finally:
                     conn.close()
 
@@ -887,7 +890,7 @@ def stripe_webhook():
     except Exception as e:
         print(f"❌ Falha crítica no processamento do webhook: {e}")
         return "Erro Interno", 400
-    
+
 # =========================================================
 # WEBHOOK DO TWILIO (MECANISMO CENTRAL VIO)
 # =========================================================
@@ -1168,6 +1171,7 @@ def ativar_admin():
     except Exception as e:
         return f"<h1>Erro ao ativar:</h1><p>{str(e)}</p>"
 
+
 @app.route("/ativar-cliente/<numero>/<int:dias>")
 def ativar_cliente_manual(numero, dias):
     num_norm = normalizar_numero_whatsapp(numero)
@@ -1411,6 +1415,7 @@ def criar_colunas_db():
     except Exception as e:
         return f"<h1>Erro ao criar colunas:</h1><p>{str(e)}</p>", 500
 
+
 @app.route("/status-cliente/<numero>")
 def status_cliente(numero):
     num_norm = normalizar_numero_whatsapp(numero)
@@ -1459,6 +1464,101 @@ def status_cliente(numero):
         return f"<h2>Erro ao consultar status</h2><p>{e}</p>", 500
     finally:
         conn.close()
+
+
+@app.route("/api/circulo-excelencia/sincronizar-assinatura", methods=["POST"])
+def sincronizar_assinatura_circulo_excelencia():
+    token_esperado = os.environ.get("CIRCULO_SYNC_TOKEN", "").strip()
+    if token_esperado:
+        token_recebido = request.headers.get("X-Circulo-Token", "").strip()
+        if token_recebido != token_esperado:
+            return jsonify({"ok": False, "error": "Não autorizado"}), 401
+
+    dados = request.get_json(silent=True) or {}
+    numero_bruto = dados.get("whatsapp") or dados.get("id_whatsapp") or ""
+    email_cliente = (dados.get("email") or "").strip().lower()
+    nome_cliente = (dados.get("nome") or "").strip()
+    ativo = bool(dados.get("ativo", True))
+    dias_renovacao = max(1, min(int(dados.get("dias", 35) or 35), 365))
+
+    num_norm = normalizar_numero_whatsapp(numero_bruto)
+    if not num_norm and not email_cliente:
+        return jsonify({"ok": False, "error": "Informe whatsapp ou email"}), 400
+
+    conn = obter_conexao_banco()
+    if not conn:
+        return jsonify({"ok": False, "error": "Banco indisponível"}), 500
+
+    try:
+        with conn:
+            with conn.cursor() as cursor:
+                cursor.execute("""
+                    ALTER TABLE usuarios
+                    ADD COLUMN IF NOT EXISTS origem VARCHAR(50) DEFAULT 'organico',
+                    ADD COLUMN IF NOT EXISTS email VARCHAR(255),
+                    ADD COLUMN IF NOT EXISTS nome VARCHAR(255);
+                """)
+
+                if num_norm:
+                    sem_mais = num_norm.lstrip("+")
+                    com_prefixo = f"whatsapp:{num_norm}"
+
+                    if ativo:
+                        cursor.execute("""
+                            UPDATE usuarios
+                            SET plano_ativo = TRUE,
+                                origem = COALESCE(NULLIF(origem, ''), 'circulo_excelencia'),
+                                data_validade = GREATEST(COALESCE(data_validade, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP) + (%s || ' days')::INTERVAL,
+                                email = COALESCE(NULLIF(%s, ''), email),
+                                nome = COALESCE(NULLIF(%s, ''), nome)
+                            WHERE id_whatsapp IN (%s, %s, %s);
+                        """, (str(dias_renovacao), email_cliente, nome_cliente, num_norm, sem_mais, com_prefixo))
+
+                        if cursor.rowcount == 0:
+                            cursor.execute("""
+                                INSERT INTO usuarios (id_whatsapp, nome, email, origem, plano_ativo, data_validade)
+                                VALUES (%s, %s, %s, 'circulo_excelencia', TRUE, CURRENT_TIMESTAMP + (%s || ' days')::INTERVAL)
+                                ON CONFLICT (id_whatsapp) DO UPDATE
+                                SET plano_ativo = TRUE,
+                                    data_validade = GREATEST(COALESCE(usuarios.data_validade, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP) + (%s || ' days')::INTERVAL,
+                                    email = COALESCE(NULLIF(EXCLUDED.email, ''), usuarios.email),
+                                    nome = COALESCE(NULLIF(EXCLUDED.nome, ''), usuarios.nome);
+                            """, (num_norm, nome_cliente, email_cliente, str(dias_renovacao), str(dias_renovacao)))
+                    else:
+                        cursor.execute("""
+                            UPDATE usuarios
+                            SET plano_ativo = FALSE,
+                                email = COALESCE(NULLIF(%s, ''), email),
+                                nome = COALESCE(NULLIF(%s, ''), nome)
+                            WHERE id_whatsapp IN (%s, %s, %s);
+                        """, (email_cliente, nome_cliente, num_norm, sem_mais, com_prefixo))
+                elif email_cliente:
+                    if ativo:
+                        cursor.execute("""
+                            UPDATE usuarios
+                            SET plano_ativo = TRUE,
+                                data_validade = GREATEST(COALESCE(data_validade, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP) + (%s || ' days')::INTERVAL
+                            WHERE LOWER(email) = %s;
+                        """, (str(dias_renovacao), email_cliente))
+                    else:
+                        cursor.execute("""
+                            UPDATE usuarios
+                            SET plano_ativo = FALSE
+                            WHERE LOWER(email) = %s;
+                        """, (email_cliente,))
+
+        return jsonify({
+            "ok": True,
+            "whatsapp": num_norm or None,
+            "email": email_cliente or None,
+            "ativo": ativo,
+            "dias": dias_renovacao if ativo else 0
+        }), 200
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+    finally:
+        conn.close()
+
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
