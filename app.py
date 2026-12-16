@@ -1559,6 +1559,27 @@ def sincronizar_assinatura_circulo_excelencia():
     finally:
         conn.close()
 
+CE_ALLOWED_ORIGINS = {
+    "https://comunidadecirculodeexcelencia.com",
+    "https://www.comunidadecirculodeexcelencia.com",
+}
+
+
+def _adicionar_headers_cors_ce(resp):
+    origem = (request.headers.get("Origin") or "").strip()
+    if origem in CE_ALLOWED_ORIGINS:
+        resp.headers["Access-Control-Allow-Origin"] = origem
+    else:
+        resp.headers["Access-Control-Allow-Origin"] = "https://comunidadecirculodeexcelencia.com"
+
+    resp.headers["Vary"] = "Origin"
+    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+    resp.headers["Access-Control-Max-Age"] = "86400"
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return resp
+
+
 def garantir_tabela_ce_estado(cursor):
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS ce_platform_state (
@@ -1574,50 +1595,44 @@ def garantir_tabela_ce_estado(cursor):
     """)
 
 
-@app.route("/api/ce/state", methods=["GET"])
-def obter_estado_ce():
-    conn = obter_conexao_banco()
-    if not conn:
-        return jsonify({"ok": False, "error": "Banco indisponível"}), 503
-
-    try:
-        with conn:
-            with conn.cursor() as cursor:
-                garantir_tabela_ce_estado(cursor)
-                cursor.execute("""
-                    SELECT payload, EXTRACT(EPOCH FROM updated_at) AS updated_ts
-                    FROM ce_platform_state
-                    WHERE id = 1;
-                """)
-                row = cursor.fetchone()
-                payload = row[0] if row and isinstance(row[0], dict) else {}
-                updated_ts = float(row[1]) if row and row[1] is not None else 0.0
-
-        resp = jsonify({
-            "ok": True,
-            "data": payload,
-            "updatedTs": updated_ts
-        })
-        resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-        return resp, 200
-    except Exception as e:
-        return jsonify({"ok": False, "error": str(e)}), 500
-    finally:
-        conn.close()
-
-
-@app.route("/api/ce/state", methods=["POST"])
-def salvar_estado_ce():
-    body = request.get_json(silent=True) or {}
-    payload = body.get("data")
-    if not isinstance(payload, dict):
-        return jsonify({"ok": False, "error": "Payload 'data' inválido"}), 400
+@app.route("/api/ce/state", methods=["GET", "POST", "OPTIONS"])
+def estado_ce():
+    if request.method == "OPTIONS":
+        resp = jsonify({"ok": True})
+        return _adicionar_headers_cors_ce(resp), 200
 
     conn = obter_conexao_banco()
     if not conn:
-        return jsonify({"ok": False, "error": "Banco indisponível"}), 503
+        resp = jsonify({"ok": False, "error": "Banco indisponível"})
+        return _adicionar_headers_cors_ce(resp), 503
 
     try:
+        if request.method == "GET":
+            with conn:
+                with conn.cursor() as cursor:
+                    garantir_tabela_ce_estado(cursor)
+                    cursor.execute("""
+                        SELECT payload, EXTRACT(EPOCH FROM updated_at) AS updated_ts
+                        FROM ce_platform_state
+                        WHERE id = 1;
+                    """)
+                    row = cursor.fetchone()
+                    payload = row[0] if row and isinstance(row[0], dict) else {}
+                    updated_ts = float(row[1]) if row and row[1] is not None else 0.0
+
+            resp = jsonify({
+                "ok": True,
+                "data": payload,
+                "updatedTs": updated_ts
+            })
+            return _adicionar_headers_cors_ce(resp), 200
+
+        body = request.get_json(silent=True) or {}
+        payload = body.get("data")
+        if not isinstance(payload, dict):
+            resp = jsonify({"ok": False, "error": "Payload 'data' inválido"})
+            return _adicionar_headers_cors_ce(resp), 400
+
         with conn:
             with conn.cursor() as cursor:
                 garantir_tabela_ce_estado(cursor)
@@ -1635,13 +1650,13 @@ def salvar_estado_ce():
             "ok": True,
             "updatedTs": updated_ts
         })
-        resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-        return resp, 200
+        return _adicionar_headers_cors_ce(resp), 200
     except Exception as e:
-        return jsonify({"ok": False, "error": str(e)}), 500
+        resp = jsonify({"ok": False, "error": str(e)})
+        return _adicionar_headers_cors_ce(resp), 500
     finally:
         conn.close()
-
+        
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
